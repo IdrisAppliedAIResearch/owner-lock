@@ -31,6 +31,7 @@ const browsers = { win32: path.join(process.env.LOCALAPPDATA ?? '', 'ms-playwrig
 const dsh = [path.join(process.env.APPDATA ?? '', 'npm/node_modules/@deepseek-ai/dsh/node_modules'), path.join(root, 'node_modules')].find(folder => existsSync(path.join(folder, '@deepseek-ai/dsh-user-approval')));
 const env = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: at('AppData/Roaming'), LOCALAPPDATA: at('AppData/Local'), PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? browsers, ...(dsh ? { DSH_MODULES: dsh } : {}) };
 const files = readdirSync(import.meta.dirname).filter(name => name.endsWith('.test.mjs') && (!words.length || words.some(word => name.includes(word)))).map(name => path.join('tests', name));
-const { status } = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...files], { cwd: root, env, stdio: 'inherit' });
+// A failed test may leave a question open. Its file ends anyway, so that the reason is shown.
+const { status } = spawnSync(process.execPath, ['--test', '--test-force-exit', '--test-concurrency=1', ...files], { cwd: root, env, stdio: 'inherit' });
 if (status === 0) remove();
 process.exitCode = status ?? 1;
