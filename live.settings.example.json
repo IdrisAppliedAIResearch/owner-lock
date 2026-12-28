@@ -1,0 +1,128 @@
+{
+  "device": "desktop",
+  "host": "my-pc.example.ts.net",
+  "rpId": "example.ts.net",
+  "origins": [
+    "https://my-pc.example.ts.net:8447",
+    "https://my-pc.example.ts.net:8446",
+    "https://my-pc.example.ts.net:8445",
+    "https://my-pc.example.ts.net:8443"
+  ],
+  "free": [
+    "100.64.0.1",
+    "fd7a:115c:a1e0::1",
+    "100.64.0.2",
+    "fd7a:115c:a1e0::2"
+  ],
+  "idleMinutes": 10,
+  "longestMinutes": 60,
+  "confirm": "https://my-pc.example.ts.net:8447/__lock/confirm",
+  "confirmSite": "desktop",
+  "sites": [
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "look": "desktop",
+      "port": 4120,
+      "hosts": [
+        "my-pc:4098",
+        "my-pc.example.ts.net:4098",
+        "100.64.0.1:4098",
+        "my-pc.example.ts.net:8447"
+      ],
+      "upstream": "http://127.0.0.1:4098",
+      "secure": "https://my-pc.example.ts.net:8447",
+      "relays": [
+        "100.64.0.3",
+        "fd7a:115c:a1e0::3"
+      ],
+      "helpers": {
+        "100.64.0.3": {
+          "GET /api/status": "status",
+          "POST /api/power-shutdown": "pass"
+        },
+        "fd7a:115c:a1e0::3": {
+          "GET /api/status": "status",
+          "POST /api/power-shutdown": "pass"
+        }
+      },
+      "icon": "/icon-touch.png",
+      "open": [
+        "/icon-touch.png",
+        "/icon.svg",
+        "/icon-laptop.svg"
+      ]
+    },
+    {
+      "id": "dsh",
+      "name": "DSH",
+      "look": "desktop",
+      "port": 4121,
+      "hosts": [
+        "my-pc.example.ts.net:8445"
+      ],
+      "upstream": "http://127.0.0.1:8445"
+    },
+    {
+      "id": "chat",
+      "name": "Group Chat",
+      "look": "chat",
+      "port": 4122,
+      "hosts": [
+        "my-pc.example.ts.net:8446",
+        "my-pc:8446"
+      ],
+      "upstream": "http://127.0.0.1:4100",
+      "icon": "/group/icons/apple-touch-icon.png",
+      "open": [
+        "/group/icons/apple-touch-icon.png",
+        "/group/icons/icon.svg",
+        "/group/icons/favicon-32.png",
+        "/group/manifest.webmanifest"
+      ]
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "look": "desktop",
+      "port": 4123,
+      "hosts": [
+        "my-pc.example.ts.net:8443"
+      ],
+      "upstream": "http://127.0.0.1:4096"
+    }
+  ],
+  "routes": [
+    {
+      "site": "desktop",
+      "kind": "http",
+      "port": 4098,
+      "off": "http://127.0.0.1:4098"
+    },
+    {
+      "site": "desktop",
+      "kind": "https",
+      "port": 8447,
+      "off": null
+    },
+    {
+      "site": "dsh",
+      "kind": "https",
+      "port": 8445,
+      "off": "http://127.0.0.1:8445"
+    },
+    {
+      "site": "opencode",
+      "kind": "https",
+      "port": 8443,
+      "off": "http://127.0.0.1:4096"
+    },
+    {
+      "site": "chat",
+      "kind": "https",
+      "port": 8446,
+      "off": "http://127.0.0.1:4100",
+      "follows": "plugin"
+    }
+  ]
+}
