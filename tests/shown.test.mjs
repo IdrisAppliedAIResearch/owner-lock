@@ -53,6 +53,14 @@ test('only the readable form can be signed, not the text that hides something', 
 test('a question that was withdrawn is gone, even if its card does not notice', async () => {
   const stop = new AbortController(), result = guard.question({ toolName: 'pwsh', reason: 'x', signal: stop.signal }, 'Remove-Item x', () => new Promise(() => {})); await until(() => gate.asked.size === 1, 'asked'); stop.abort(); assert.equal(await result, 'cancelled'); await until(() => gate.asked.size === 0, 'gone');
 });
+test('also when it is withdrawn while it is still on its way to the lock', async () => {
+  const real = globalThis.fetch; let arrived; const there = new Promise(done => { arrived = done; });
+  globalThis.fetch = async (url, options) => { const question = String(url).endsWith('/__lock/ask'); if (question) await sleep(60); const answer = await real(url, options); if (question) arrived(); return answer; };
+  try {
+    const stop = new AbortController(), result = guard.question({ toolName: 'pwsh', reason: 'x', signal: stop.signal }, 'Remove-Item x', () => new Promise(() => {}));
+    await sleep(5); stop.abort(); assert.equal(await result, 'cancelled'); await there; await until(() => gate.asked.size === 0, 'gone');
+  } finally { globalThis.fetch = real; }
+});
 
 for (const [engine, type] of Object.entries({ chromium, webkit })) describe(engine, () => {
   let browser; before(async () => { browser = await type.launch(); }); after(async () => { await browser.close(); });
