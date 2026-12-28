@@ -1,0 +1,49 @@
+{
+  "data": "C:/Users/me/AppData/Local/owner-lock",
+  "rpId": "example.ts.net",
+  "origins": [
+    "https://my-pc.example.ts.net:8450",
+    "https://my-pc.example.ts.net:8451"
+  ],
+  "free": [
+    "100.64.0.1",
+    "100.64.0.2"
+  ],
+  "chatApp": "tryout/chat-dist",
+  "sites": [
+    {
+      "id": "chat",
+      "name": "Group Chat",
+      "look": "chat",
+      "port": 4110,
+      "hosts": [
+        "my-pc.example.ts.net:8450"
+      ],
+      "handler": "practice",
+      "icon": "/group/icons/apple-touch-icon.png",
+      "open": [
+        "/group/icons/apple-touch-icon.png",
+        "/group/icons/icon.svg",
+        "/group/icons/favicon-32.png",
+        "/group/manifest.webmanifest"
+      ]
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "look": "desktop",
+      "port": 4111,
+      "hosts": [
+        "my-pc.example.ts.net:8451"
+      ],
+      "upstream": "http://127.0.0.1:4098",
+      "readOnly": true,
+      "icon": "/icon-touch.png",
+      "open": [
+        "/icon-touch.png",
+        "/icon.svg",
+        "/icon-laptop.svg"
+      ]
+    }
+  ]
+}

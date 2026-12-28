@@ -1,0 +1,13 @@
+// Pictures of every state of the lock, in both engines and at phone and laptop sizes, with made-up data.
+//   node tests/shots.mjs <folder>
+import { mkdirSync } from 'node:fs'; import path from 'node:path'; import { LAPTOP, PHONE, bubble, chromium, door, faceId, lockOf, show, sleep, typePassword, visitor, webkit } from './browser.mjs';
+const out = process.argv[2]; mkdirSync(out, { recursive: true }); const d = await door();
+const sizes = { phone: PHONE, 'phone-small': { ...PHONE, viewport: { width: 360, height: 640 } }, 'phone-wide': { ...PHONE, viewport: { width: 852, height: 393 } }, 'laptop-small': { viewport: { width: 1366, height: 641 } }, laptop: LAPTOP, desktop: { viewport: { width: 1920, height: 953 } } };
+for (const [engine, type] of Object.entries({ chromium, webkit })) { const browser = await type.launch(); for (const [size, options] of Object.entries(sizes)) { const snap = (page, name) => page.screenshot({ path: path.join(out, `${engine}-${size}-${name}.png`) });
+  if (size.startsWith('phone')) { const context = await visitor(browser, options), page = await context.newPage(), face = engine === 'chromium' ? await faceId(page) : null; d.owners.write({ ...d.owners.read(), faces: [] });
+    await page.goto(d.chat + '/group/?chat=practice'); await sleep(400); await snap(page, '1-first'); await typePassword(page, 'wrong'); await sleep(500); await snap(page, '2-wrong'); await typePassword(page); await sleep(500);
+    if (face) { await snap(page, '3-offer'); await page.locator('.ol-face').click(); } await bubble(page).waitFor(); await sleep(400); await snap(page, '4-question'); if (face) { await face.recognizes(false); await show(page, false); await sleep(300); await show(page, true); await sleep(700); await snap(page, '5-face'); } await context.close();
+    const other = await visitor(browser, options), second = await other.newPage(); await second.goto(d.desktop); await sleep(400); await snap(second, '6-desktop'); await other.close(); }
+  else { const context = await visitor(browser, options, null), page = await context.newPage(); await context.setExtraHTTPHeaders({ 'x-practice-room': `${engine}${size}` }); await page.goto(d.chat + '/'); await bubble(page).waitFor(); await sleep(400); await snap(page, '1-question'); await sleep(200); await bubble(page).getByRole('button', { name: 'Allow' }).click(); await sleep(500); await snap(page, '2-confirm'); await typePassword(page, 'wrong'); await sleep(500); await snap(page, '3-wrong'); await context.close();
+    const other = await visitor(browser, options), second = await other.newPage(); await second.goto(d.desktop); await sleep(400); await snap(second, '4-locked'); await other.close(); } } await browser.close(); }
+await d.stop(); console.log('pictures in', out);
