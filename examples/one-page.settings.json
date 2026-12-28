@@ -1,0 +1,31 @@
+{
+  "device": "desktop",
+  "host": "my-pc.example.ts.net",
+  "rpId": "example.ts.net",
+  "origins": [
+    "https://my-pc.example.ts.net:8500"
+  ],
+  "free": [
+    "100.64.0.1"
+  ],
+  "confirm": "https://my-pc.example.ts.net:8500/__lock/confirm",
+  "sites": [
+    {
+      "id": "page",
+      "name": "My page",
+      "port": 4120,
+      "hosts": [
+        "my-pc.example.ts.net:8500"
+      ],
+      "upstream": "http://127.0.0.1:3000"
+    }
+  ],
+  "routes": [
+    {
+      "site": "page",
+      "kind": "https",
+      "port": 8500,
+      "off": null
+    }
+  ]
+}
