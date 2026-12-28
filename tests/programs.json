@@ -1,0 +1,37 @@
+[
+  {
+    "project": "dsh-idris",
+    "commit": "a77271511f04434efb6203d308be0d3945239c81",
+    "path": "fork/plugins/dsh-removal-approvals/index.js",
+    "sha256": "f1a355bc6f54fe66c2b1302cc6b404d02deed421fec44a000b960d542dce0606",
+    "place": "AppData/Roaming/npm/node_modules/@deepseek-ai/dsh/node_modules/@idris/dsh-removal-approvals/index.js"
+  },
+  {
+    "project": "opencode-toolkit",
+    "commit": "6c854cf4b52fb2113dee301eab7e990ffa735753",
+    "path": "opencode/plugins/removal-approvals.js",
+    "sha256": "616b1547870f5ba4be39370ff3fc4e5796f58f4bf72096ab60b3d78b0cf5d1a0",
+    "place": ".config/opencode/plugins/removal-approvals.js"
+  },
+  {
+    "project": "desktop-controls",
+    "commit": "0761ca969ffc935ff7070020a91fd6c00714465e",
+    "path": "app/phone-control.py",
+    "sha256": "59b6eaf03d7810be255c992a6bc68c30b78a11d6fc293fe50bcf755adc71625d",
+    "place": "llm-control/phone-control.py"
+  },
+  {
+    "project": "desktop-controls",
+    "commit": "a896a4b9dbcce82604cc1a82600a99f1ef3d6d99",
+    "path": "app/laptop/phone-services.ps1",
+    "sha256": "7f3259a40f0c52dfc967701c4716129aeb3987e6c920ebaa5affb114c1310934",
+    "place": "llm-control/laptop/phone-services.ps1"
+  },
+  {
+    "project": "dsh-idris",
+    "commit": "bd76c3687a2618393072617f3f93d9264853cb1a",
+    "path": "fork/bridge/laptop/full-speed.ps1",
+    "sha256": "dadb1fd95abbab0f2e002512e20d565d002daec0b0a64bfdcb17c3b948beae6f",
+    "place": "agent-channel/laptop/full-speed.ps1"
+  }
+]
