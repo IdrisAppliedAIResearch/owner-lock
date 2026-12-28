@@ -64,6 +64,12 @@ test('the chat does not follow: everything is turned back by itself', async () =
 test('Tailscale refuses in the middle: everything is turned back by itself', async () => { const on = await run('on', { FAKE_FAILS: `=${ports.dsh} http://127.0.0.1:${settings.sites[1].port}` }); assert.equal(on.code, 1); assert.match(on.said, /no permission/); assert.deepEqual(json(state), usual()); assert.equal(live().on, false); assert.ok(await doorsClosed()); });
 test('a port of the lock is taken: nothing was changed', async () => { const thief = net.createServer(); await new Promise(done => thief.listen(settings.sites[3].port, '127.0.0.1', done)); const on = await run('on'); thief.close(); assert.equal(on.code, 1); assert.match(on.said, /did not start/); assert.deepEqual(json(state), usual()); assert.equal(live().on, false); });
 test('without a password it does not even begin', async () => { rmSync(path.join(settings.home), { recursive: true, force: true }); writeFileSync(file, JSON.stringify({ ...settings, tryout: path.join(root, 'nowhere') })); const on = await run('on'); assert.equal(on.code, 1); assert.match(on.said, /no password yet/); assert.deepEqual(json(state), usual()); });
+test('off, and at once on again: the lock is there to stay', async () => {
+  for (const what of ['on', 'off', 'on']) { const { code, said } = await run(what); assert.equal(code, 0, said); }
+  await sleep(5000);      // the one from before has left by now
+  const there = await Promise.all(settings.sites.map(({ port }) => new Promise(done => { const socket = net.connect(port, '127.0.0.1'); socket.once('connect', () => { socket.destroy(); done(true); }).once('error', () => done(false)); })));
+  assert.deepEqual(there, settings.sites.map(() => true)); assert.equal((await run('off')).code, 0); assert.ok(await doorsClosed());
+});
 test('programs that read the switch all the time do not get in its way', async () => {
   const file = path.join(settings.home, 'live/live.json'), greedy = Array.from({ length: 3 }, () => spawn(process.execPath, ['-e', `const fs = require('fs'); for (;;) try { fs.readFileSync(${JSON.stringify(file)}); } catch {}`]));
   try { for (let i = 0; i < 6; i++) for (const what of ['on', 'off']) { const { code, said } = await run(what); assert.equal(code, 0, `${what}, round ${i + 1}: ${said}`); assert.equal(live().on, what === 'on'); } } finally { for (const child of greedy) child.kill(); }

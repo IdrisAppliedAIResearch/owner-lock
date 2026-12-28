@@ -13,6 +13,7 @@ import { cpSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'n
 import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import https from 'node:https';
+import net from 'node:net';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -63,6 +64,7 @@ const ask = (url, headers = {}) => new Promise(done => {
 });
 const isLock = async (url, id) => { const { status, text } = await ask(`${url}/__lock/state`); try { return status === 200 && JSON.parse(text).name === site(id).name; } catch { return false; } };
 const address = route => `${route.kind}://${settings.host}:${route.port}`;
+const taken = port => new Promise(done => { const socket = net.connect(port, '127.0.0.1'); socket.once('connect', () => { socket.destroy(); done(true); }).once('error', () => done(false)); });
 const until = async (seconds, check) => { for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(400)) if (await check()) return true; return false; };
 
 function prepare() {
@@ -106,6 +108,8 @@ async function on() {
   prepare();
   const version = Date.now(), now = await targets(), out = openSync(path.join(live, 'lock.log'), 'a');
   write(file, { on: false, device: settings.device, version });
+  // Switched off a moment ago, the lock from before takes a few seconds to leave. Too early, the new one would meet it, think that it runs already, and end.
+  await until(10, async () => !(await Promise.all(settings.sites.map(({ port }) => taken(port)))).includes(true));
   spawn(process.execPath, [path.join(app, 'live.mjs'), live], { detached: true, windowsHide: true, stdio: ['ignore', out, out], cwd: live }).unref();
   try {
     for (const { id, name } of settings.sites) if (!await until(12, () => isLock(door(id), id))) throw new Error(`The lock for ${name} did not start. See lock.log.`);

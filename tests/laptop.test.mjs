@@ -90,6 +90,10 @@ test('the lock cannot start at all: nothing is open, and the page itself runs on
   rmSync(blocked, { recursive: true, force: true }); assert.ok(await until(15, async () => (await request(ports.shared, '/', { from: PHONE })).lock), 'the lock is back');
 });
 test('off: the page is as before, and the lock\'s program ends', options, async () => { const pid = lockPid(), { code, said } = await tool('off'); assert.equal(code, 0, said); assert.ok(await until(15, async () => (await request(ports.shared, '/', { from: PHONE })).status === 200)); assert.ok(await until(12, () => !alive(pid)), 'the lock\'s program has ended'); assert.ok(!existsSync(path.join(root, 'desktop/live/laptop.json'))); });
+test('off, and at once on again', options, async () => {
+  const locked = async () => (await request(ports.shared, '/', { from: PHONE })).lock; assert.equal((await tool('on')).code, 0); assert.ok(await until(15, locked));
+  assert.equal((await tool('off')).code, 0); const again = await tool('on'); assert.equal(again.code, 0, again.said); await sleep(5000); assert.ok(await until(15, locked)); assert.equal((await tool('off')).code, 0);
+});
 test('the launcher ends, and takes everything with it', options, async () => { assert.equal((await tool('on')).code, 0); const pid = lockPid(); assert.ok(await until(15, async () => (await request(ports.shared, '/', { from: PHONE })).lock)); launcher.kill(); assert.ok(await until(12, () => !alive(pid)), 'the lock\'s program'); assert.equal((await request(ports.shared, '/')).status, 0); assert.equal((await request(ports.page, '/')).status, 0); });
 test('no page runs: the first question starts the lock, survives a restart of it, and only the owner\'s yes for the laptop counts', options, async () => {
   assert.equal((await tool('status')).code, 0); const conf = json(path.join(live, 'settings.json')); writeFileSync(path.join(live, 'settings.json'), JSON.stringify({ ...conf, keysSeconds: 1, aloneSeconds: 4 }));
@@ -116,10 +120,12 @@ test('on its lock page a phone uses the Face ID from the desktop, and is not off
   const browser = await chromium.launch(), here = await door(), there = await door({ settings: { keys: 'http://127.0.0.1:9', device: 'laptop' } });
   try {
     const context = await visitor(browser), page = await context.newPage(); await faceId(page);
-    await page.goto(there.desktop); await typePassword(page); await page.waitForFunction(() => window.ownerLock && !document.querySelector('#owner-lock')); assert.equal(there.owners.read().faces.length, 0);
+    // Open means the page itself. The lock page is still there for a moment after its lock has closed, and then loads the page.
+    const opened = () => page.waitForFunction(() => document.documentElement.dataset.ownerLock !== 'page' && window.ownerLock && !document.querySelector('#owner-lock'));
+    await page.goto(there.desktop); await typePassword(page); await opened(); assert.equal(there.owners.read().faces.length, 0);
     // The same phone on the desktop: there it is offered, and from then on the laptop opens with it as well.
-    await page.goto(here.desktop); await typePassword(page); await lockOf(page).locator('.ol-face').click(); await page.waitForFunction(() => window.ownerLock && !document.querySelector('#owner-lock')); const { faces } = here.owners.read(); assert.equal(faces.length, 1);
-    there.owners.write({ ...there.owners.read(), faces }); await context.clearCookies(); await page.goto(there.desktop); await lockOf(page).locator('.ol-face').click(); await page.waitForFunction(() => window.ownerLock && !document.querySelector('#owner-lock'));
+    await page.goto(here.desktop); await typePassword(page); await lockOf(page).locator('.ol-face').click(); await opened(); const { faces } = here.owners.read(); assert.equal(faces.length, 1);
+    there.owners.write({ ...there.owners.read(), faces }); await context.clearCookies(); await page.goto(there.desktop); await lockOf(page).locator('.ol-face').click(); await opened();
     const proof = await page.evaluate(() => window.ownerLock.approve({ request: 'r'.repeat(22), text: 'x' })); assert.equal(proof.allow.for, 'laptop'); assert.equal(proof.cert.by, 'face');
   } finally { await browser.close(); await here.stop(); await there.stop(); }
 });
