@@ -1,0 +1,55 @@
+{
+  "device": "laptop",
+  "ssh": [
+    "C:\\Windows\\System32\\OpenSSH\\ssh.exe",
+    "-q",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=8",
+    "-o",
+    "ServerAliveInterval=5",
+    "-i",
+    "C:\\Users\\me\\.ssh\\id_laptop",
+    "me@100.64.0.2",
+    "node --no-warnings -"
+  ],
+  "home": "C:\\Users\\me\\AppData\\Local\\owner-lock",
+  "node": "C:\\Program Files\\nodejs\\node.exe",
+  "launcher": "C:\\Users\\me\\llm-control\\phone-services.ps1",
+  "keys": "https://desk.example.ts.net:8447",
+  "origins": [
+    "https://laptop.example.ts.net:8445",
+    "https://laptop.example.ts.net:8443",
+    "https://desk.example.ts.net:8446"
+  ],
+  "free": [
+    "100.64.0.1",
+    "100.64.0.2"
+  ],
+  "confirm": "http://localhost:4121/__lock/confirm",
+  "sites": [
+    {
+      "id": "dsh",
+      "name": "Laptop DSH",
+      "look": "desktop",
+      "port": 4121,
+      "address": "https://laptop.example.ts.net:8445",
+      "hosts": [
+        "laptop.example.ts.net:8445"
+      ],
+      "upstream": "http://127.0.0.1:3092"
+    },
+    {
+      "id": "opencode",
+      "name": "Laptop OpenCode",
+      "look": "desktop",
+      "port": 4123,
+      "address": "https://laptop.example.ts.net:8443",
+      "hosts": [
+        "laptop.example.ts.net:8443"
+      ],
+      "upstream": "http://127.0.0.1:4096"
+    }
+  ]
+}
