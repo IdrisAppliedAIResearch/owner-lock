@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101b22">
+<title>Behind the lock</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/page.css">
+<script src="/page.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Behind the lock</h1>
+<p>An agent on this PC wants to delete three things. Only you can allow it.</p>
+<div id="questions" aria-live="polite"></div>
+<template id="card"><section><p class="why"></p><pre tabindex="0"></pre><p class="said" role="status"></p><div class="answers"><button type="button" class="no">Deny</button><button type="button" class="yes">Allow</button></div></section></template>
+<footer><button type="button" id="agent">Play the agent: say yes without the owner</button><button type="button" id="again">Start again</button></footer>
+</main>
+</body>
+</html>
