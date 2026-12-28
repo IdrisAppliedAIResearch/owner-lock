@@ -1,0 +1,20 @@
+node_modules/
+
+# This PC's settings, each with an example next to it
+/settings.json
+/live.settings.json
+/laptop/laptop.settings.json
+
+# The practice chat, built from agent-group-chat
+tryout/chat-app/
+tryout/chat-dist/
+
+# Names, hosts and addresses that must never be committed (scripts/check-private.mjs)
+.private-words
+
+# Scratch
+.test-home/
+shots/
+*.log
+.idea/
+.vscode/

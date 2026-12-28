@@ -1,0 +1,15 @@
+# Exact matches that scripts/check-private.mjs lets pass: made-up device addresses in tests, examples and trials.
+100.64.0.1
+100.64.0.01
+100.64.0.2
+100.64.0.3
+100.64.0.5
+100.64.0.9
+100.64.0.77
+100.64.1.1
+100.64.3.3
+100.64.7.7
+100.64.8.8
+100.64.8.9
+100.64.8.10
+100.64.255.254

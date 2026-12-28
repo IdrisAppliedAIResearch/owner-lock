@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops a commit that contains a secret or a private detail. Turn on once per clone: git config core.hooksPath .githooks
+node scripts/check-private.mjs --staged || exit 1
+if command -v gitleaks >/dev/null 2>&1; then gitleaks git --staged --redact --no-banner --log-level warn . || exit 1; fi
