@@ -96,7 +96,7 @@ If one passes the page on to phones, for example to wake the PC, name its addres
 Three things make it a good place for the icon on the phone, because its address still answers when the PC is off:
 
 - **Give it a secure address** (`tailscale serve --https=443 …`) and add that to `origins`. Face ID works at no other.
-- **Let it mark what it only passes on** with the header `X-Relayed: https://its-secure-address`. Without that, a phone at its plain address could use the single things in `helpers` without unlocking.
+- **Let it mark what it only passes on** with the header `X-Relayed: https://its-secure-address`. Without that, a phone at its plain address could use the single things in `helpers` without unlocking. With it, its plain address leads on to the secure one by itself, so one link is enough.
 - **Let it answer `/power/status`** with `{"ready": false}` while the PC is off, and show its own page at `/` then. A page that was left open goes there by itself, instead of showing a lock that cannot open.
 
 ## Practice on a real phone

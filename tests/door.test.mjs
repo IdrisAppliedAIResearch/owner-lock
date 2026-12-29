@@ -64,6 +64,10 @@ test('without a secure address the lock says so and offers the way', async () =>
   const b = await chromium.launch({ args: ['--host-resolver-rules=MAP plain.example 127.0.0.1'] });
   try { const context = await visitor(b, PHONE, PI), page = await context.newPage(); await page.goto(`http://plain.example:${port}/?view=controls`); await page.getByText('This address cannot use Face ID').waitFor(); await page.route('https://desk.example.ts.net:8447/**', route => route.fulfill({ body: 'secure page' })); await page.getByText('Open the secure page').click(); await page.getByText('secure page').waitFor(); assert.equal(page.url(), `${SECURE}/?view=controls`); } finally { await b.close(); }
 });
+for (const [engine, type] of Object.entries({ chromium, webkit })) test(`the always-on computer's plain address goes on to its secure one by itself (${engine})`, async () => {
+  const b = await type.launch(engine === 'chromium' ? { args: ['--host-resolver-rules=MAP plain.example 127.0.0.1'] } : { proxy: { server: `http://127.0.0.1:${port}`, bypass: 'always-on.example.ts.net' } });
+  try { const context = await visitor(b, PHONE, PI); await context.setExtraHTTPHeaders({ 'x-forwarded-for': PI, 'x-forwarded-proto': 'http', 'x-relayed': PI_PAGE }); const page = await context.newPage(); await page.route(`${PI_PAGE}/**`, route => route.fulfill({ contentType: 'text/html', body: 'secure page' })); await page.goto(`http://plain.example:${port}/?view=controls`).catch(() => {}); await page.getByText('secure page').waitFor({ timeout: 8000 }); assert.equal(page.url(), `${PI_PAGE}/?view=controls`); } finally { await b.close(); }
+});
 test('a phone opens the plain address the way it really does: without a word on what it wants to open', async () => {
   const phone = await ask('GET', '/?task=7', { from: PHONE_IP, accept: 'text/html,*/*;q=0.8' });
   assert.deepEqual([phone.status, phone.to], [307, `${SECURE}/?task=7`]);

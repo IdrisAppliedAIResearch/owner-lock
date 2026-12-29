@@ -99,7 +99,10 @@
     dialog.addEventListener('keydown', event => { if (event.key === 'Tab') dialog.dataset.keys = ''; });      // the ring around a button is for people who use the keyboard
     if (small) dialog.onclick = event => { if (event.target === dialog) dialog.oncancel(event); };
     screen = { done, small }; document.documentElement.append(dialog); dialog.showModal();
-    const start = () => { if (!window.isSecureContext || !crypto.subtle) { mode('face'); $('face').hidden = true; $('other').hidden = !state.secure; $('other').classList.add('word', 'main'); $('other').textContent = 'Open the secure page'; $('other').onclick = () => { location.href = state.secure + location.pathname + location.search + location.hash; }; say('This address cannot use Face ID'); return; }
+    const start = () => { if (!window.isSecureContext || !crypto.subtle) {
+        // The always-on computer's plain address leads on to its own secure one by itself, so that one link is enough: power button, lock, page.
+        if (state.goOn && location.protocol === 'http:') { location.replace(state.secure + location.pathname + location.search + location.hash); return; }
+        mode('face'); $('face').hidden = true; $('other').hidden = !state.secure; $('other').classList.add('word', 'main'); $('other').textContent = 'Open the secure page'; $('other').onclick = () => { location.href = state.secure + location.pathname + location.search + location.hash; }; say('This address cannot use Face ID'); return; }
       if (!state.password && !state.faces.length) { mode('password'); $('form').hidden = true; say('Not set up yet', true); return; } const face = (!small || faceHere()) && canScan() && state.faces.length > 0; mode(face ? 'face' : 'password'); if (face) { prepare().catch(() => {}); if (known() && document.visibilityState === 'visible') look(true); } };
     const connect = () => load().then(() => { if (!small && !page && state.icon && !$('icon')) $('name').textContent = state.name; start(); }).catch(() => { say('No connection', true); setTimeout(() => { if (screen?.done === done) connect(); }, 2000); });
     if (state) start(); else connect();
