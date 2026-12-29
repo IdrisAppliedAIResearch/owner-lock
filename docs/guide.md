@@ -93,6 +93,12 @@ Its own pages can have the same lock, with the same Face ID and password. This p
 
 If one passes the page on to phones, for example to wake the PC, name its address in `relays`. Its visitors then get the lock like everybody else. In `helpers` you can let it do single things by itself, such as `"POST /api/power-shutdown": "pass"`. [live.settings.example.json](../live.settings.example.json) shows both. Leave them out if you have none.
 
+Three things make it a good place for the icon on the phone, because its address still answers when the PC is off:
+
+- **Give it a secure address** (`tailscale serve --https=443 …`) and add that to `origins`. Face ID works at no other.
+- **Let it mark what it only passes on** with the header `X-Relayed: https://its-secure-address`. Without that, a phone at its plain address could use the single things in `helpers` without unlocking.
+- **Let it answer `/power/status`** with `{"ready": false}` while the PC is off, and show its own page at `/` then. A page that was left open goes there by itself, instead of showing a lock that cannot open.
+
 ## Practice on a real phone
 
 Copy `settings.example.json` to `settings.json` and fill it in, build the practice chat as in the [README](../README.md#work-on-it), and put a password into a text file:

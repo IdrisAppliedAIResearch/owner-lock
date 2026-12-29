@@ -28,7 +28,7 @@
   const visit = document.currentScript?.dataset.visit;
   let here = Number(visit) || 0, state = null, mine = null, locked = page, ahead = 0, tapped = Date.now(), waiting = [], screen = null, prepared = null;
   const post = async (name, body = {}) => { const answer = await realFetch(`/__lock/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }); const value = await answer.json().catch(() => ({})); if (!answer.ok) throw Object.assign(new Error(value.error ?? 'failed'), value); return value; };
-  const load = async () => { state = await (await realFetch('/__lock/state', { cache: 'no-store' })).json(); ahead = state.now - Date.now(); return state; };
+  const load = async () => { const answer = await realFetch('/__lock/state', { cache: 'no-store' }); if (!answer.ok) throw new Error('not reachable'); state = await answer.json(); ahead = state.now - Date.now(); return state; };
   /** Whether this device has a Face ID that still counts. After a new password it does not, and the device is offered one again. ('1': from before the name was kept.) */
   const known = id => { try { if (id) localStorage.setItem('owner-lock-face', id); const mine = localStorage.getItem('owner-lock-face'); return state.faces.includes(mine) || (mine === '1' && state.faces.length > 0); } catch { return false; } };
   const free = () => state.free || state.locks === false;
@@ -107,13 +107,18 @@
     return done;
   };
 
+  // ---- the PC is off ----
+  /** This page came through the always-on computer, which stays when the PC goes. Then it has something better to show than a lock that cannot open: the button that switches the PC on. */
+  const away = async () => { if (!screen || screen.small || document.visibilityState === 'hidden' || (state && !state.relay)) return; try { const answer = await realFetch('/power/status', { cache: 'no-store', signal: AbortSignal.timeout(4000) }); if (answer.ok && (await answer.json()).ready === false) location.replace('/'); } catch {} };
+  setInterval(away, 3000);
+
   // ---- when it locks ----
   const release = () => { locked = false; tapped = Date.now(); const all = waiting; waiting = []; for (const go of all) go(); };
   const lock = left => { if (locked || !state || free()) return; locked = true; mine = null; if (left) navigator.sendBeacon('/__lock/leave', new Blob([JSON.stringify({ visit: here })], { type: 'application/json' })); show(false).then(release); };
   const idle = () => Date.now() - tapped;
   const beat = () => { if (!locked && state && !free()) post('beat', { idle: idle() }).catch(problem => { if (problem.locked) lock(); }); };
   for (const name of ['pointerdown', 'keydown']) addEventListener(name, () => { if (!locked) tapped = Date.now(); }, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (!state) return; if (free()) { if (!state.free && document.visibilityState === 'hidden') mine = null; return; } if (document.visibilityState === 'hidden') lock(true); else if (locked) screen?.again?.(); });
+  document.addEventListener('visibilitychange', () => { away(); if (!state) return; if (free()) { if (!state.free && document.visibilityState === 'hidden') mine = null; return; } if (document.visibilityState === 'hidden') lock(true); else if (locked) screen?.again?.(); });
   addEventListener('pageshow', event => { if (event.persisted && state && !free() && !locked) lock(); });
   setInterval(() => { if (!state) return; if (mine && (idle() > state.idle || Date.now() - mine.opened > state.longest)) mine = null; if (!free() && !locked && idle() > state.idle) lock(); }, 1000);
   setInterval(beat, 20_000);

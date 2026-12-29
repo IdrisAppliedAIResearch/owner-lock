@@ -39,6 +39,9 @@ export class Gate {
   }
   end(id) { this.sessions.delete(id); for (const socket of this.sockets.get(id) ?? []) socket.destroy(); this.sockets.delete(id); }
 
+  /** The always-on computer's own secure address, if it names one that counts here. */
+  relay(site, request, owners) { const named = request.headers['x-relayed']; return site.relays?.includes(this.device(request)) && owners.origins?.includes(named) ? named : ''; }
+
   /** A page may only talk to itself: no other website can send something here, whatever is open in the same browser. */
   own(site, request) {
     const host = String(request.headers.host ?? '').toLowerCase(); if (!site.hosts.includes(host)) return false;
@@ -66,7 +69,7 @@ export class Gate {
       if (name === 'lock.js') return this.file(response, 'lock.js', 'text/javascript; charset=utf-8');
       if (name === 'confirm.js') return this.file(response, 'confirm.js', 'text/javascript; charset=utf-8');
       if (name === 'lock.css') return this.file(response, 'lock.css', 'text/css; charset=utf-8');
-      if (name === 'state') { const session = this.session(site, request); return this.json(response, 200, { free: this.free(request), open: Boolean(session), device: this.settings.device ?? 'desktop', name: site.name, adds: !this.settings.keys, icon: site.icon ?? '', look: site.look ?? 'desktop', rpId: owners.rpId ?? '', faces: (owners.faces ?? []).map(({ id }) => id), password: owners.password ? { salt: owners.password.salt, iterations: owners.password.iterations } : null, idle: this.settings.idleMinutes * MINUTE, longest: this.settings.longestMinutes * MINUTE, secure: site.secure ?? '', locks: site.lock !== false, since: owners.since ?? 0, now }); }
+      if (name === 'state') { const session = this.session(site, request); return this.json(response, 200, { free: this.free(request), open: Boolean(session), device: this.settings.device ?? 'desktop', name: site.name, adds: !this.settings.keys, icon: site.icon ?? '', look: site.look ?? 'desktop', rpId: owners.rpId ?? '', faces: (owners.faces ?? []).map(({ id }) => id), password: owners.password ? { salt: owners.password.salt, iterations: owners.password.iterations } : null, idle: this.settings.idleMinutes * MINUTE, longest: this.settings.longestMinutes * MINUTE, secure: this.relay(site, request, owners) || (site.secure ?? ''), relay: Boolean(site.relays?.includes(device)), locks: site.lock !== false, since: owners.since ?? 0, now }); }
       // Public keys only. The other PC takes them from here, so that a new password or a lost phone counts there as well.
       if (name === 'keys') return this.free(request) ? this.json(response, 200, { rpId: owners.rpId, password: owners.password, faces: owners.faces ?? [], since: owners.since }) : this.locked(response);
     }
@@ -117,14 +120,15 @@ export class Gate {
     if (url.pathname.startsWith('/__lock/')) return this.lock(site, request, response, url.pathname.slice(8));
     const reading = request.method === 'GET' || request.method === 'HEAD', session = this.session(site, request);
     const device = this.device(request), browser = Object.keys(request.headers).some(name => name.startsWith('sec-fetch-'));
-    // The always-on computer needs two fixed things without a person: whether the page is up, and its own power button.
-    const helper = !browser && site.helpers?.[device]?.[`${request.method} ${url.pathname}`];
+    // Over a plain address no browser says what it wants to open (Sec-Fetch-…), only what it can read.
+    const opening = request.method === 'GET' && request.headers['sec-fetch-dest'] !== 'iframe' && (request.headers['sec-fetch-mode'] === 'navigate' || (request.headers['sec-fetch-mode'] === undefined && /text\/html/.test(request.headers.accept ?? '')));
+    // The always-on computer needs two fixed things without a person: whether the page is up, and its own power button. What it only passes on says so.
+    const helper = !browser && request.headers['x-relayed'] === undefined && site.helpers?.[device]?.[`${request.method} ${url.pathname}`];
     if (helper === 'status') return this.shortStatus(site, response);
     if (helper === 'pass') return this.forward(site, request, response);
     // Face ID and the lock need a secure address. A plain one leads there, except for the PCs.
-    if (site.secure && !this.free(request) && !site.relays?.includes(device) && request.headers['x-forwarded-proto'] !== 'https' && request.method === 'GET' && request.headers['sec-fetch-dest'] === 'document') return response.writeHead(307, { location: site.secure + request.url, 'cache-control': 'no-store' }).end();
+    if (site.secure && !this.free(request) && !site.relays?.includes(device) && request.headers['x-forwarded-proto'] !== 'https' && opening) return response.writeHead(307, { location: site.secure + request.url, 'cache-control': 'no-store' }).end();
     if (site.lock !== false && !this.free(request) && !(reading && site.open?.includes(url.pathname))) {
-      const opening = request.method === 'GET' && request.headers['sec-fetch-dest'] !== 'iframe' && (request.headers['sec-fetch-mode'] === 'navigate' || (request.headers['sec-fetch-mode'] === undefined && /text\/html/.test(request.headers.accept ?? '')));
       if (!session) return opening ? this.lockPage(site, request, response) : this.locked(response);
       if (session.leaving) { if (opening) session.leaving = undefined; else return this.locked(response); }
       session.heard = this.now(); if (opening) request.visit = ++session.visit;

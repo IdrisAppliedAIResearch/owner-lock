@@ -9,8 +9,8 @@ import path from 'node:path';
 import { Gate } from '../gate.mjs';
 import { Owners } from '../lib/owners.mjs';
 import { passwordEntry } from '../lib/proof.mjs';
-import { LAPTOP, PASSWORD, PHONE, chromium, faceId, lockOf, sleep, typePassword, visitor, webkit } from './browser.mjs';
-const PI = '100.64.0.5', PC = '100.64.0.1', PHONE_IP = '100.64.0.9', SECURE = 'https://desk.example.ts.net:8447';
+import { LAPTOP, PASSWORD, PHONE, chromium, faceId, lockOf, show, sleep, typePassword, visitor, webkit } from './browser.mjs';
+const PI = '100.64.0.5', PI_PAGE = 'https://always-on.example.ts.net', PC = '100.64.0.1', PHONE_IP = '100.64.0.9', SECURE = 'https://desk.example.ts.net:8447';
 let root, gate, upstream, port, open, seen = [], sockets = [];
 before(async () => {
   root = mkdtempSync(path.join(tmpdir(), 'door-'));
@@ -32,7 +32,7 @@ before(async () => {
   ] }).start();
   [port, open] = gate.settings.sites.map(site => site.port);
   gate.settings.sites[0].hosts.push(`plain.example:${port}`);
-  new Owners(root).write({ rpId: 'localhost', origins: [port, open].map(p => `http://localhost:${p}`), password: passwordEntry(PASSWORD, 2000), faces: [] });
+  new Owners(root).write({ rpId: 'localhost', origins: [...[port, open].map(p => `http://localhost:${p}`), PI_PAGE], password: passwordEntry(PASSWORD, 2000), faces: [] });
 });
 after(async () => { await gate.stop(); for (const socket of sockets) socket.destroy(); await new Promise(done => { upstream.close(done); upstream.closeAllConnections(); }); rmSync(root, { recursive: true, force: true }); });
 const ask = (method, url, { from, body, ...headers } = {}, at = port) => new Promise((done, failed) => {
@@ -63,6 +63,38 @@ test('a plain address leads a phone to the secure one, with the whole link; the 
 test('without a secure address the lock says so and offers the way', async () => {
   const b = await chromium.launch({ args: ['--host-resolver-rules=MAP plain.example 127.0.0.1'] });
   try { const context = await visitor(b, PHONE, PI), page = await context.newPage(); await page.goto(`http://plain.example:${port}/?view=controls`); await page.getByText('This address cannot use Face ID').waitFor(); await page.route('https://desk.example.ts.net:8447/**', route => route.fulfill({ body: 'secure page' })); await page.getByText('Open the secure page').click(); await page.getByText('secure page').waitFor(); assert.equal(page.url(), `${SECURE}/?view=controls`); } finally { await b.close(); }
+});
+test('a phone opens the plain address the way it really does: without a word on what it wants to open', async () => {
+  const phone = await ask('GET', '/?task=7', { from: PHONE_IP, accept: 'text/html,*/*;q=0.8' });
+  assert.deepEqual([phone.status, phone.to], [307, `${SECURE}/?task=7`]);
+  assert.equal((await ask('GET', '/app.js', { from: PHONE_IP, accept: '*/*' })).status, 401, 'only a page is led there');
+});
+test('what the always-on computer passes on says so, and then it has no rights of its own', async () => {
+  for (const [method, url] of [['GET', '/api/status'], ['POST', '/api/power-shutdown']]) assert.equal((await ask(method, url, { from: PI, 'x-relayed': PI_PAGE, ...(method === 'POST' ? { body: '{}' } : {}) })).status, 401, url);
+  const state = async headers => { const { relay, secure } = JSON.parse((await ask('GET', '/__lock/state', headers)).data); return [relay, secure]; };
+  assert.deepEqual(await state({ from: PI, 'x-relayed': PI_PAGE }), [true, PI_PAGE], 'its own secure page');
+  assert.deepEqual(await state({ from: PI }), [true, SECURE], 'it has none');
+  assert.deepEqual(await state({ from: PI, 'x-relayed': 'https://elsewhere.example' }), [true, SECURE], 'only an address that counts here');
+  assert.deepEqual(await state({ from: PHONE_IP, 'x-relayed': PI_PAGE }), [false, SECURE], 'nobody else can say that');
+});
+for (const [engine, type] of Object.entries({ chromium, webkit })) test(`the PC is switched off: a page from the always-on computer goes to its power button instead of a lock that cannot open (${engine})`, async () => {
+  const b = await type.launch();
+  try {
+    for (const [from, leads] of engine === 'chromium' ? [[PI, true], [PHONE_IP, false]] : [[PI, true]]) {     // WebKit keeps no secure cookie for a local address
+      const context = await visitor(b, PHONE, from); await context.setExtraHTTPHeaders({ 'x-forwarded-for': from, 'x-forwarded-proto': leads ? 'http' : 'https' }); const page = await context.newPage(); let asked = 0;
+      // The lock page, the page itself left open, and the page as it is when the PC was already off: all three have to find the way.
+      await page.goto(`http://localhost:${port}/`); await typePassword(page); await Promise.race([page.getByText('Not now').click().catch(() => {}), page.getByText('The page').waitFor()]); await page.getByText('The page').waitFor();
+      await page.waitForFunction(() => !document.querySelector('#owner-lock'));
+      await page.route('**/__lock/**', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"Desktop is unavailable."}' }));
+      await page.route('**/power/status', route => { asked++; return route.fulfill({ contentType: 'application/json', body: '{"ready":false}' }); });
+      await page.route(`http://localhost:${port}/`, route => route.fulfill({ contentType: 'text/html', body: 'the power button' }));
+      await show(page, false); await sleep(200); await show(page, true);
+      if (leads) await page.getByText('the power button').waitFor({ timeout: 6000 }); else { await sleep(3500); assert.equal(asked, 0, 'a page straight from the PC does not ask for it'); assert.equal(await lockOf(page).count(), 1); }
+      await context.close();
+    }
+    const context = await visitor(b, PHONE, PI), page = await context.newPage(); await page.goto(`http://localhost:${port}/`); await lockOf(page).waitFor(); await page.route('**/power/status', route => route.fulfill({ contentType: 'application/json', body: '{"ready":false}' })); await page.route(`http://localhost:${port}/`, route => route.fulfill({ contentType: 'text/html', body: 'the power button' }));
+    await page.getByText('the power button').waitFor({ timeout: 6000 }); await context.close();
+  } finally { await b.close(); }
 });
 test('streams and sockets pass, but not without unlocking', async () => {
   const stream = await ask('GET', '/stream', { from: PC }); assert.equal(stream.data, 'data: 1\n\ndata: 2\n\n');

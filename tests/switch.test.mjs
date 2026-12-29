@@ -10,11 +10,11 @@ import path from 'node:path';
 import { OwnerGuard } from '../lib/guard.mjs';
 import { Owners } from '../lib/owners.mjs';
 import { passwordEntry } from '../lib/proof.mjs';
-const sleep = ms => new Promise(done => setTimeout(done, ms)), json = file => JSON.parse(readFileSync(file, 'utf8'));
+const sleep = ms => new Promise(done => setTimeout(done, ms)), json = file => { for (let i = 0; ; i++) try { return JSON.parse(readFileSync(file, 'utf8')); } catch (error) { if (i > 50) throw error; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); } };
 const free = () => new Promise(done => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)); }); });
 let root, state, settings, file, servers = [], plugin, follows, ports;
 
-const FAKE = `import { readFileSync, writeFileSync } from 'node:fs'; const [state, , ...args] = process.argv.slice(2), now = JSON.parse(readFileSync(state, 'utf8'));
+const FAKE = `import { readFileSync, writeFileSync } from 'node:fs'; const [state, , ...args] = process.argv.slice(2); let now; for (let i = 0; !now; i++) try { now = JSON.parse(readFileSync(state, 'utf8')); } catch (error) { if (i > 50) throw error; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10); }     // somebody may be writing just now
 if (args[0] === 'status') { const web = {}, tcp = {}; for (const [port, to] of Object.entries(now)) { web['desk.example:' + port] = { Handlers: { '/': { Proxy: to } } }; tcp[port] = {}; } console.log(JSON.stringify({ TCP: tcp, Web: web })); process.exit(0); }
 if (process.env.FAKE_FAILS && args.join(' ').includes(process.env.FAKE_FAILS)) { console.error('no permission'); process.exit(1); }
 const flag = args.find(a => /^--https?=/.test(a)), port = flag.split('=')[1]; if (args.at(-1) === 'off') { if (!now[port]) { console.error('handler does not exist'); process.exit(1); } delete now[port]; } else now[port] = args.at(-1); writeFileSync(state, JSON.stringify(now));`;
