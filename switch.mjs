@@ -97,7 +97,12 @@ const repair = 'node install\\guards.mjs apply';
 function laptop(what) {
   if (!existsSync(path.join(live, 'laptop.json'))) return;
   console.log('\nThe laptop:');
-  spawnSync(process.execPath, [path.join(here, 'laptop', 'laptop.mjs'), what, '--with-desktop'], { stdio: 'inherit', windowsHide: true });
+  const run = () => spawnSync(process.execPath, [path.join(here, 'laptop', 'laptop.mjs'), what, '--with-desktop'], { stdio: 'inherit', windowsHide: true }).status === 0;
+  // Its pages are open to every device of the network until this works. One failed try must not leave them so.
+  for (let tries = 1; !run() && what === 'on'; tries++) {
+    if (tries >= 3) { bad('The laptop\'s lock could NOT be switched on. If the laptop is running, its pages are open now. Try: node laptop\\laptop.mjs on'); process.exitCode = 1; return; }
+    spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 5000)']);
+  }
 }
 
 async function on() {

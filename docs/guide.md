@@ -50,6 +50,8 @@ A change in this folder does not touch the lock that runs. `off` and `on` instal
 | `…\originals` | Files that `install/guards.mjs` has changed, as they were before |
 | `live.settings.json`, in this folder | Addresses, ports, and the PCs that are not asked. Yours alone |
 
+**`open`** in a page's settings names what everybody may fetch without unlocking, each by its exact path: the icons and the manifest. Safari fetches them without the page's sign-in, and shows a letter instead of the icon if it gets none. Never put a page or data there. `icon` is the one that the lock itself shows.
+
 A guard and a page's launcher follow `live.json`. Only a missing file means that there is no lock. One that cannot be read counts as on, and then nothing can be allowed.
 
 ## An Allow in your own program

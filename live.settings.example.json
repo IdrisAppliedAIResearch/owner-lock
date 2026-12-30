@@ -61,7 +61,14 @@
       "hosts": [
         "my-pc.example.ts.net:8445"
       ],
-      "upstream": "http://127.0.0.1:8445"
+      "upstream": "http://127.0.0.1:8445",
+      "icon": "/apple-touch-icon.png",
+      "open": [
+        "/apple-touch-icon.png",
+        "/favicon.svg",
+        "/favicon-dark.svg",
+        "/manifest.webmanifest"
+      ]
     },
     {
       "id": "chat",
@@ -89,7 +96,15 @@
       "hosts": [
         "my-pc.example.ts.net:8443"
       ],
-      "upstream": "http://127.0.0.1:4096"
+      "upstream": "http://127.0.0.1:4096",
+      "icon": "/apple-touch-icon-v3.png",
+      "open": [
+        "/apple-touch-icon-v3.png",
+        "/favicon-96x96-v3.png",
+        "/favicon-v3.svg",
+        "/favicon-v3.ico",
+        "/site.webmanifest"
+      ]
     }
   ],
   "routes": [

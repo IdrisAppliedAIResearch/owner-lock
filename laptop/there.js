@@ -26,8 +26,8 @@ const orders = {
   look: async () => {},
 
   async on() {
-    // Switched off a moment ago, the lock from before takes a few seconds to leave.
-    for (const { port } of sites) for (let i = 0; await listens(port); i++) { if (i >= 40) throw new Error(`port ${port} on the laptop belongs to another program`); await sleep(250); }
+    // Switched off a moment ago, the lock from before takes a few seconds to leave, and longer while a model is being loaded.
+    for (const { port } of sites) for (let i = 0; await listens(port); i++) { if (i >= 180) throw new Error(`port ${port} on the laptop belongs to another program`); await sleep(250); }
     fs.rmSync(`${app}.new`, { recursive: true, force: true });
     for (const [name, data] of Object.entries(ORDER.files)) {
       const file = path.join(`${app}.new`, name);

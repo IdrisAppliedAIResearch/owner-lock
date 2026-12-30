@@ -53,6 +53,7 @@ function compare(state) {
   for (const { id, name, file, there: remote, bring, changes } of programs) {
     if (!state.programs[id].knows) missing.push(`${name}: does not know of the lock (${remote}). Run: ${existsSync(file) && patched(readFileSync(file, 'utf8'), changes).done ? '' : `node install\\guards.mjs apply${id === 'laptop' ? ' --only laptop' : ''}   and then `}${bring}`);
     else if (!existsSync(file) || state.programs[id].sum !== sum(file)) older.push(`${name}: another version than here. To bring this one there: ${bring}`);
+    if (existsSync(file) && !patched(readFileSync(file, 'utf8'), changes).done) older.push(`${name}: the lines of the lock in ${file} are not as they were put in. Compare them with install\\guards.mjs`);
   }
   return { missing, older };
 }
